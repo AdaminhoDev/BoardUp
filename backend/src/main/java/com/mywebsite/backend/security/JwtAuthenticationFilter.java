@@ -42,15 +42,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 4. Si l'email est valide et qu'aucune auth n'est déjà en cours
         if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail);
+            try {
+                UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail);
 
-            // 5. Vérifie que le token est valide
-            if (jwtService.isTokenValid(jwt, userDetails)) {
-                // 6. Crée un objet d'authentification et l'injecte dans le contexte Spring Security
-                UsernamePasswordAuthenticationToken authToken =
-                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+                // 5. Vérifie que le token est valide
+                if (jwtService.isTokenValid(jwt, userDetails)) {
+                    // 6. Crée un objet d'authentification et l'injecte dans le contexte Spring Security
+                    UsernamePasswordAuthenticationToken authToken =
+                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                }
+            } catch (Exception e) {
+                // utilisateur introuvable ou token corrompu — Spring Security gérera le 401/403
             }
         }
 

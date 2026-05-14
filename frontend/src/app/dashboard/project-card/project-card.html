@@ -1,0 +1,16 @@
+<mat-card class="project-card" (click)="openProject()">
+  <mat-card-header>
+    <mat-card-title>{{ project.name }}</mat-card-title>
+    <mat-card-subtitle>{{ project.boardCount }} board{{ project.boardCount !== 1 ? 's' : '' }}</mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    <p class="description">{{ project.description || 'Aucune description' }}</p>
+  </mat-card-content>
+
+  <mat-card-actions align="end">
+    <button mat-icon-button color="warn" (click)="onDelete($event)" aria-label="Supprimer">
+      <mat-icon>delete</mat-icon>
+    </button>
+  </mat-card-actions>
+</mat-card>

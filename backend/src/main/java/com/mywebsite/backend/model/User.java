@@ -26,7 +26,7 @@ public class User implements UserDetails {
     private Long id;
 
     @NotBlank
-    private String username;
+    private String displayName; // nom affiché — distinct du principal Spring Security
 
     @Email
     @NotBlank
@@ -36,10 +36,16 @@ public class User implements UserDetails {
     @NotBlank
     private String password;
 
-    // UserDetails : Spring Security utilise ces méthodes pour gérer l'auth
+    // UserDetails.getUsername() = l'identifiant utilisé pour l'auth et stocké dans le JWT
+    // On utilise l'email car c'est ce que CustomUserDetailsService.loadUserByUsername() attend
+    @Override
+    public String getUsername() {
+        return email;
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(); // pas de rôles pour l'instant
+        return List.of();
     }
 
     @Override

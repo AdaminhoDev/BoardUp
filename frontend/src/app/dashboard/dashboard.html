@@ -1,1 +1,69 @@
-<p>dashboard works!</p>
+<mat-toolbar color="primary">
+  <span>Kanban App</span>
+  <span class="spacer"></span>
+  <span class="username">{{ currentUser()?.username }}</span>
+  <button mat-icon-button (click)="logout()" aria-label="Déconnexion">
+    <mat-icon>logout</mat-icon>
+  </button>
+</mat-toolbar>
+
+<div class="dashboard-container">
+
+  <!-- En-tête -->
+  <div class="header">
+    <h1>Mes projets</h1>
+    <button mat-raised-button color="primary" (click)="toggleCreateForm()">
+      <mat-icon>{{ showCreateForm ? 'close' : 'add' }}</mat-icon>
+      {{ showCreateForm ? 'Annuler' : 'Nouveau projet' }}
+    </button>
+  </div>
+
+  <!-- Formulaire de création (affiché / masqué selon showCreateForm) -->
+  @if (showCreateForm) {
+    <div class="create-form-wrapper">
+      <form [formGroup]="createForm" (ngSubmit)="onSubmitCreate()" class="create-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Nom du projet</mat-label>
+          <input matInput formControlName="name" placeholder="Mon projet" />
+          @if (createForm.get('name')?.hasError('required')) {
+            <mat-error>Le nom est obligatoire</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Description (optionnel)</mat-label>
+          <textarea matInput formControlName="description" rows="2"></textarea>
+        </mat-form-field>
+
+        <button mat-raised-button color="primary" type="submit" [disabled]="createForm.invalid || loading">
+          @if (loading) {
+            <mat-progress-spinner diameter="20" mode="indeterminate" />
+          } @else {
+            Créer
+          }
+        </button>
+      </form>
+    </div>
+  }
+
+  <!-- Grille de projets — async pipe gère l'abonnement et le désabonnement automatiquement -->
+  @if (projects$ | async; as projects) {
+    @if (projects.length === 0) {
+      <div class="empty-state">
+        <mat-icon>folder_open</mat-icon>
+        <p>Aucun projet pour l'instant. Crée ton premier projet !</p>
+      </div>
+    } @else {
+      <div class="projects-grid">
+        @for (project of projects; track project.id) {
+          <!-- (deleted) capte l'événement émis par @Output() deleted dans ProjectCard -->
+          <app-project-card
+            [project]="project"
+            (deleted)="onDeleteProject($event)"
+          />
+        }
+      </div>
+    }
+  }
+
+</div>

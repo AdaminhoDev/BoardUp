@@ -1,0 +1,69 @@
+<mat-toolbar color="primary">
+  <button mat-icon-button (click)="goBack()">
+    <mat-icon>arrow_back</mat-icon>
+  </button>
+  <span>{{ board?.name ?? 'Board' }}</span>
+</mat-toolbar>
+
+<div class="board-container">
+  @for (column of columns; track column.status) {
+    <div class="column">
+
+      <div class="column-header">
+        <h3>{{ column.label }}</h3>
+        <span class="count">{{ column.cards.length }}</span>
+      </div>
+
+      <!--
+        cdkDropList         : cette div est une zone de dépôt CDK
+        [id]                : identifiant unique de la liste (= statut de la colonne)
+        [cdkDropListData]   : tableau de données manipulé par CDK lors du drag
+        [cdkDropListConnectedTo] : liste des autres zones vers lesquelles on peut déposer
+        (cdkDropListDropped): événement déclenché quand une carte est lâchée ici
+      -->
+      <div class="cards-list"
+           cdkDropList
+           [id]="column.status"
+           [cdkDropListData]="column.cards"
+           [cdkDropListConnectedTo]="columnIds"
+           (cdkDropListDropped)="onDrop($event, column)">
+
+        @for (card of column.cards; track card.id) {
+          <!-- cdkDrag : rend cet élément déplaçable -->
+          <div class="card" cdkDrag>
+            <div class="card-content">
+              <span class="card-title">{{ card.title }}</span>
+              @if (card.description) {
+                <span class="card-desc">{{ card.description }}</span>
+              }
+            </div>
+            <button mat-icon-button class="delete-btn" (click)="deleteCard(column, card)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+
+        <!-- Formulaire d'ajout inline dans la colonne -->
+        @if (activeAddColumn === column.status) {
+          <form [formGroup]="addForm" (ngSubmit)="onAddCard(column)" class="add-form">
+            <input matInput formControlName="title" placeholder="Titre de la carte"
+                   class="add-input" (keydown.escape)="activeAddColumn = null" />
+            <div class="add-actions">
+              <button mat-raised-button color="primary" type="submit" [disabled]="addForm.invalid">
+                Ajouter
+              </button>
+              <button mat-button type="button" (click)="activeAddColumn = null">Annuler</button>
+            </div>
+          </form>
+        }
+      </div>
+
+      @if (activeAddColumn !== column.status) {
+        <button mat-button class="add-card-btn" (click)="showAddForm(column.status)">
+          <mat-icon>add</mat-icon> Ajouter une carte
+        </button>
+      }
+
+    </div>
+  }
+</div>
