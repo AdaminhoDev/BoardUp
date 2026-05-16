@@ -25,6 +25,7 @@ public class CardService {
     private final CardRepository cardRepository;
     private final BoardRepository boardRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     private User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -34,7 +35,7 @@ public class CardService {
     private Board getBoardForCurrentUser(Long boardId) {
         User user = getCurrentUser();
         return boardRepository.findByIdAndProjectOwner(boardId, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Board introuvable"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Board not found"));
     }
 
     private CardResponse toResponse(Card card) {
@@ -60,7 +61,9 @@ public class CardService {
 
     @Transactional
     public CardResponse createCard(Long boardId, CardRequest request) {
-        Board board = getBoardForCurrentUser(boardId);
+        User user = getCurrentUser();
+        Board board = boardRepository.findByIdAndProjectOwner(boardId, user)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Board not found"));
 
         long count = cardRepository.findByBoardOrderByPosition(board)
                 .stream()
@@ -75,32 +78,39 @@ public class CardService {
                 .board(board)
                 .build();
 
-        return toResponse(cardRepository.save(card));
+        CardResponse response = toResponse(cardRepository.save(card));
+        notificationService.cardCreated(boardId, response, user.getDisplayName());
+        return response;
     }
 
     // PATCH : seuls le statut et la position sont mis à jour (pas le titre ni la description)
     @Transactional
     public CardResponse moveCard(Long boardId, Long cardId, CardMoveRequest request) {
-        getBoardForCurrentUser(boardId);
         User user = getCurrentUser();
+        boardRepository.findByIdAndProjectOwner(boardId, user)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Board not found"));
 
         Card card = cardRepository.findByIdAndBoardProjectOwner(cardId, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Carte introuvable"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found"));
 
         card.setStatus(request.getStatus());
         card.setPosition(request.getPosition());
 
-        return toResponse(cardRepository.save(card));
+        CardResponse response = toResponse(cardRepository.save(card));
+        notificationService.cardMoved(boardId, response, user.getDisplayName());
+        return response;
     }
 
     @Transactional
     public void deleteCard(Long boardId, Long cardId) {
-        getBoardForCurrentUser(boardId);
         User user = getCurrentUser();
+        boardRepository.findByIdAndProjectOwner(boardId, user)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Board not found"));
 
         Card card = cardRepository.findByIdAndBoardProjectOwner(cardId, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Carte introuvable"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found"));
 
         cardRepository.delete(card);
+        notificationService.cardDeleted(boardId, cardId, user.getDisplayName());
     }
 }

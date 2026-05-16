@@ -31,7 +31,10 @@
             ],
             "styles": [
               "src/styles.scss"
-            ]
+            ],
+            "define": {
+              "global": "globalThis"
+            }
           },
           "configurations": {
             "production": {

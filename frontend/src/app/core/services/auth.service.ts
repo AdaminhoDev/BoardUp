@@ -10,7 +10,6 @@ export class AuthService {
   private readonly API_URL = 'http://localhost:8080/api/auth';
   private readonly TOKEN_KEY = 'auth_token';
 
-  // Signal : variable réactive — tout composant qui la lit se met à jour automatiquement
   currentUser = signal<AuthResponse | null>(this.loadUserFromStorage());
 
   constructor(private http: HttpClient, private router: Router) {}
@@ -28,14 +27,14 @@ export class AuthService {
   }
 
   logout() {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem('auth_user');
+    sessionStorage.removeItem(this.TOKEN_KEY);
+    sessionStorage.removeItem('auth_user');
     this.currentUser.set(null);
     this.router.navigate(['/login']);
   }
 
   getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+    return sessionStorage.getItem(this.TOKEN_KEY);
   }
 
   isLoggedIn(): boolean {
@@ -43,13 +42,13 @@ export class AuthService {
   }
 
   private saveSession(response: AuthResponse) {
-    localStorage.setItem(this.TOKEN_KEY, response.token);
-    localStorage.setItem('auth_user', JSON.stringify(response));
+    sessionStorage.setItem(this.TOKEN_KEY, response.token);
+    sessionStorage.setItem('auth_user', JSON.stringify(response));
     this.currentUser.set(response);
   }
 
   private loadUserFromStorage(): AuthResponse | null {
-    const stored = localStorage.getItem('auth_user');
+    const stored = sessionStorage.getItem('auth_user');
     return stored ? JSON.parse(stored) : null;
   }
 }

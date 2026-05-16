@@ -33,10 +33,11 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .cors(Customizer.withDefaults()) // applique corsConfigurationSource() AVANT les filtres de sécurité
+            .cors(Customizer.withDefaults())
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**", "/h2-console/**").permitAll()
+                // SockJS HTTP handshake must bypass JWT auth; token is verified at the STOMP level
+                .requestMatchers("/api/auth/**", "/h2-console/**", "/ws/**").permitAll()
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session
@@ -50,18 +51,18 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Spring Security utilise ce bean quand on appelle Customizer.withDefaults() ci-dessus.
-    // Les headers CORS sont alors ajoutés au niveau Security, avant tout filtre d'auth.
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:4200"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
+        // SockJS uses HTTP for the initial handshake, so CORS must cover /ws/** as well
+        source.registerCorsConfiguration("/ws/**", config);
         return source;
     }
 

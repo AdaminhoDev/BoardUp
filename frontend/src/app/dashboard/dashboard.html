@@ -9,7 +9,6 @@
 
 <div class="dashboard-container">
 
-  <!-- En-tête -->
   <div class="header">
     <h1>Mes projets</h1>
     <button mat-raised-button color="primary" (click)="toggleCreateForm()">
@@ -18,7 +17,17 @@
     </button>
   </div>
 
-  <!-- Formulaire de création (affiché / masqué selon showCreateForm) -->
+  <mat-form-field appearance="outline" class="search-field">
+    <mat-icon matPrefix>search</mat-icon>
+    <mat-label>Rechercher un projet...</mat-label>
+    <input matInput [formControl]="searchControl" autocomplete="off" />
+    @if (searchControl.value) {
+      <button mat-icon-button matSuffix (click)="clearSearch()" aria-label="Effacer la recherche">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </mat-form-field>
+
   @if (showCreateForm) {
     <div class="create-form-wrapper">
       <form [formGroup]="createForm" (ngSubmit)="onSubmitCreate()" class="create-form">
@@ -46,17 +55,23 @@
     </div>
   }
 
-  <!-- Grille de projets — async pipe gère l'abonnement et le désabonnement automatiquement -->
   @if (projects$ | async; as projects) {
     @if (projects.length === 0) {
-      <div class="empty-state">
-        <mat-icon>folder_open</mat-icon>
-        <p>Aucun projet pour l'instant. Crée ton premier projet !</p>
-      </div>
+      @if (searchControl.value) {
+        <div class="empty-state">
+          <mat-icon>search_off</mat-icon>
+          <p>Aucun projet ne correspond à <strong>"{{ searchControl.value }}"</strong></p>
+          <button mat-stroked-button (click)="clearSearch()">Effacer la recherche</button>
+        </div>
+      } @else {
+        <div class="empty-state">
+          <mat-icon>folder_open</mat-icon>
+          <p>Aucun projet pour l'instant. Crée ton premier projet !</p>
+        </div>
+      }
     } @else {
       <div class="projects-grid">
         @for (project of projects; track project.id) {
-          <!-- (deleted) capte l'événement émis par @Output() deleted dans ProjectCard -->
           <app-project-card
             [project]="project"
             (deleted)="onDeleteProject($event)"

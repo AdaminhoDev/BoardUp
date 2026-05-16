@@ -1,12 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { BehaviorSubject } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { BoardRequest, BoardResponse, ProjectRequest, ProjectResponse } from '../models/project.models';
-
-// BehaviorSubject : un Observable qui mémorise sa dernière valeur.
-// Contrairement à un Observable classique, un nouvel abonné reçoit immédiatement
-// la valeur courante sans attendre le prochain événement.
 
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
@@ -14,7 +10,7 @@ export class ProjectService {
   private readonly API_URL = 'http://localhost:8080/api/projects';
 
   private projectsSubject = new BehaviorSubject<ProjectResponse[]>([]);
-  projects$ = this.projectsSubject.asObservable(); // exposé en lecture seule
+  projects$ = this.projectsSubject.asObservable();
 
   constructor(private http: HttpClient) {}
 
@@ -22,8 +18,12 @@ export class ProjectService {
     return this.http.get<ProjectResponse>(`${this.API_URL}/${id}`);
   }
 
-  loadProjects() {
-    return this.http.get<ProjectResponse[]>(this.API_URL).pipe(
+  loadProjects(search?: string) {
+    let params = new HttpParams();
+    if (search?.trim()) {
+      params = params.set('search', search.trim());
+    }
+    return this.http.get<ProjectResponse[]>(this.API_URL, { params }).pipe(
       tap(projects => this.projectsSubject.next(projects))
     );
   }

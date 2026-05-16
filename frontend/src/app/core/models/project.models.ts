@@ -46,9 +46,20 @@ export interface CardMoveRequest {
   position: number;
 }
 
-// Colonne du kanban — construite côté frontend à partir des cards
 export interface KanbanColumn {
   status: CardStatus;
   label: string;
   cards: CardResponse[];
+}
+
+// --- WebSocket ---
+
+export type BoardEventType = 'CARD_CREATED' | 'CARD_MOVED' | 'CARD_DELETED';
+
+export interface BoardEvent {
+  type: BoardEventType;
+  boardId: number;
+  card?: CardResponse;  // CARD_CREATED / CARD_MOVED
+  cardId?: number;      // CARD_DELETED only
+  performedBy: string;  // display name used to attribute the event on the client
 }

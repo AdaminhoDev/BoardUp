@@ -5,7 +5,9 @@ import com.mywebsite.backend.dto.ProjectResponse;
 import com.mywebsite.backend.model.Project;
 import com.mywebsite.backend.model.User;
 import com.mywebsite.backend.repository.ProjectRepository;
+import com.mywebsite.backend.repository.ProjectSpecification;
 import com.mywebsite.backend.repository.UserRepository;
+import org.springframework.data.jpa.domain.Specification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,8 +24,6 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
 
-    // SecurityContextHolder contient l'utilisateur authentifié pour la requête courante.
-    // Spring Security le peuple automatiquement via notre JwtAuthenticationFilter.
     private User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         return userRepository.findByEmail(email).orElseThrow();
@@ -44,17 +44,24 @@ public class ProjectService {
     public ProjectResponse getProject(Long id) {
         User user = getCurrentUser();
         Project project = projectRepository.findByIdAndOwner(id, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projet introuvable"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
         return toResponse(project);
     }
 
     @Transactional(readOnly = true)
-    public List<ProjectResponse> getAllProjects() {
+    public List<ProjectResponse> getAllProjects(String search) {
         User user = getCurrentUser();
-        return projectRepository.findByOwner(user)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+
+        List<Project> projects;
+        if (search != null && !search.isBlank()) {
+            Specification<Project> spec = ProjectSpecification.ownedBy(user)
+                    .and(ProjectSpecification.nameOrDescriptionContains(search));
+            projects = projectRepository.findAll(spec);
+        } else {
+            projects = projectRepository.findByOwner(user);
+        }
+
+        return projects.stream().map(this::toResponse).toList();
     }
 
     @Transactional
@@ -72,7 +79,7 @@ public class ProjectService {
     public void deleteProject(Long id) {
         User user = getCurrentUser();
         Project project = projectRepository.findByIdAndOwner(id, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projet introuvable"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
         projectRepository.delete(project);
     }
 }

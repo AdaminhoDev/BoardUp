@@ -18,8 +18,8 @@ public class ProjectController {
     private final ProjectService projectService;
 
     @GetMapping
-    public List<ProjectResponse> getAllProjects() {
-        return projectService.getAllProjects();
+    public List<ProjectResponse> getAllProjects(@RequestParam(required = false) String search) {
+        return projectService.getAllProjects(search);
     }
 
     @GetMapping("/{id}")

@@ -1,6 +1,9 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -31,13 +34,16 @@ export class Dashboard implements OnInit {
   private authService = inject(AuthService);
   private projectService = inject(ProjectService);
   private fb = inject(FormBuilder);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
 
-  // projects$ est un Observable — le template s'y abonne via le pipe async
   projects$ = this.projectService.projects$;
-
   currentUser = this.authService.currentUser;
   showCreateForm = false;
   loading = false;
+
+  searchControl = new FormControl('');
 
   createForm = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
@@ -45,7 +51,32 @@ export class Dashboard implements OnInit {
   });
 
   ngOnInit() {
-    this.projectService.loadProjects().subscribe();
+    // URL query params → search field: keeps the field in sync on navigation and page load
+    this.route.queryParams.pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(params => {
+      const search = params['search'] ?? '';
+      // emitEvent: false prevents triggering valueChanges and causing an infinite loop
+      this.searchControl.setValue(search, { emitEvent: false });
+      this.projectService.loadProjects(search || undefined).subscribe();
+    });
+
+    // Search field → URL after debounce; the URL change then triggers the block above
+    this.searchControl.valueChanges.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(value => {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { search: value?.trim() || null },
+        queryParamsHandling: 'merge',
+      });
+    });
+  }
+
+  clearSearch() {
+    this.searchControl.setValue('');
   }
 
   toggleCreateForm() {
@@ -73,7 +104,6 @@ export class Dashboard implements OnInit {
   }
 
   onDeleteProject(id: number) {
-    // Le service met à jour le BehaviorSubject → la vue se rafraîchit automatiquement
     this.projectService.deleteProject(id).subscribe();
   }
 

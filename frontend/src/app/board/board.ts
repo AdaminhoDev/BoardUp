@@ -1,4 +1,5 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,14 +7,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CdkDragDrop, DragDropModule, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { CardService } from '../core/services/card.service';
 import { ProjectService } from '../core/services/project.service';
-import { BoardResponse, CardResponse, CardStatus, KanbanColumn } from '../core/models/project.models';
-
-// CdkDragDrop : événement émis quand un élément est déposé dans une liste.
-// moveItemInArray   → déplacement dans la même colonne
-// transferArrayItem → déplacement vers une autre colonne
+import { WebSocketService } from '../core/services/websocket.service';
+import { AuthService } from '../core/services/auth.service';
+import { BoardEvent, BoardResponse, CardResponse, CardStatus, KanbanColumn } from '../core/models/project.models';
 
 @Component({
   selector: 'app-board',
@@ -24,6 +24,7 @@ import { BoardResponse, CardResponse, CardStatus, KanbanColumn } from '../core/m
     MatToolbarModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSnackBarModule,
     DragDropModule,
   ],
   templateUrl: './board.html',
@@ -34,31 +35,34 @@ export class Board implements OnInit {
   private router = inject(Router);
   private cardService = inject(CardService);
   private projectService = inject(ProjectService);
+  private wsService = inject(WebSocketService);
+  private authService = inject(AuthService);
+  private snackBar = inject(MatSnackBar);
+  private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
 
   projectId!: number;
   boardId!: number;
   board: BoardResponse | null = null;
 
-  // Les 3 colonnes du Kanban — on y stocke les cards directement pour que CDK puisse les manipuler
   columns: KanbanColumn[] = [
-    { status: 'TODO',        label: 'À faire',      cards: [] },
-    { status: 'IN_PROGRESS', label: 'En cours',     cards: [] },
-    { status: 'DONE',        label: 'Terminé',      cards: [] },
+    { status: 'TODO',        label: 'À faire',  cards: [] },
+    { status: 'IN_PROGRESS', label: 'En cours', cards: [] },
+    { status: 'DONE',        label: 'Terminé',  cards: [] },
   ];
 
-  // IDs des colonnes pour connecter les listes CDK entre elles
   columnIds = this.columns.map(c => c.status);
 
-  // Formulaire d'ajout de carte (un par colonne — on track la colonne active)
   activeAddColumn: CardStatus | null = null;
   addForm = this.fb.group({ title: ['', Validators.required] });
 
   ngOnInit() {
     this.projectId = Number(this.route.snapshot.params['projectId']);
     this.boardId   = Number(this.route.snapshot.params['boardId']);
+
     this.loadBoard();
     this.loadCards();
+    this.subscribeToBoard();
   }
 
   private loadBoard() {
@@ -67,7 +71,6 @@ export class Board implements OnInit {
 
   private loadCards() {
     this.cardService.getCards(this.boardId).subscribe(cards => {
-      // On répartit les cards dans leur colonne respective
       this.columns.forEach(col => {
         col.cards = cards
           .filter(c => c.status === col.status)
@@ -76,13 +79,81 @@ export class Board implements OnInit {
     });
   }
 
-  // cdkDropListDropped : appelé quand l'utilisateur lâche une carte
+  private subscribeToBoard() {
+    try {
+      this.wsService.connect();
+
+      this.wsService.watchBoard(this.boardId).pipe(
+        takeUntilDestroyed(this.destroyRef)
+      ).subscribe(event => {
+        const currentUser = this.authService.currentUser()?.username;
+        // Drag-drop already applied an optimistic update; re-applying the WS event would reorder incorrectly
+        const isOwnDrag = event.type === 'CARD_MOVED' && event.performedBy === currentUser;
+
+        if (!isOwnDrag) {
+          this.applyCardEvent(event);
+        }
+        this.notify(event);
+      });
+    } catch (e) {
+      console.warn('WebSocket unavailable, running in degraded mode', e);
+    }
+  }
+
+  // Idempotent — applying the same event twice leaves the column state unchanged
+  private applyCardEvent(event: BoardEvent) {
+    switch (event.type) {
+      case 'CARD_CREATED': {
+        const col = this.columns.find(c => c.status === event.card!.status);
+        if (col && !col.cards.some(c => c.id === event.card!.id)) {
+          col.cards.push(event.card!);
+        }
+        break;
+      }
+      case 'CARD_MOVED': {
+        for (const col of this.columns) {
+          col.cards = col.cards.filter(c => c.id !== event.card!.id);
+        }
+        const target = this.columns.find(c => c.status === event.card!.status);
+        if (target) {
+          target.cards.splice(event.card!.position, 0, event.card!);
+        }
+        break;
+      }
+      case 'CARD_DELETED': {
+        for (const col of this.columns) {
+          col.cards = col.cards.filter(c => c.id !== event.cardId);
+        }
+        break;
+      }
+    }
+  }
+
+  private notify(event: BoardEvent) {
+    const currentUser = this.authService.currentUser()?.username;
+    const isOwn = event.performedBy === currentUser;
+    const actor = isOwn ? 'Vous' : event.performedBy;
+
+    const col = this.columns.find(c => c.status === (event.card?.status ?? null));
+    const colLabel = col?.label ?? '';
+
+    const messages: Record<string, string> = isOwn ? {
+      CARD_CREATED: `Vous avez ajouté "${event.card?.title}" dans ${colLabel}`,
+      CARD_MOVED:   `Vous avez déplacé "${event.card?.title}" vers ${colLabel}`,
+      CARD_DELETED: `Vous avez supprimé une carte`,
+    } : {
+      CARD_CREATED: `${actor} a ajouté "${event.card?.title}" dans ${colLabel}`,
+      CARD_MOVED:   `${actor} a déplacé "${event.card?.title}" vers ${colLabel}`,
+      CARD_DELETED: `${actor} a supprimé une carte`,
+    };
+
+    this.snackBar.open(messages[event.type], 'OK', { duration: 4000 });
+  }
+
   onDrop(event: CdkDragDrop<CardResponse[]>, targetColumn: KanbanColumn) {
     if (event.previousContainer === event.container) {
-      // Même colonne → juste réordonner
       moveItemInArray(targetColumn.cards, event.previousIndex, event.currentIndex);
     } else {
-      // Colonne différente → déplacer l'élément + mettre à jour le statut via API
       transferArrayItem(
         event.previousContainer.data,
         event.container.data,
@@ -91,7 +162,6 @@ export class Board implements OnInit {
       );
     }
 
-    // Dans les deux cas, on sauvegarde la nouvelle position et le nouveau statut
     const movedCard = targetColumn.cards[event.currentIndex];
     this.cardService.moveCard(this.boardId, movedCard.id, {
       status: targetColumn.status,
@@ -109,17 +179,16 @@ export class Board implements OnInit {
     this.cardService.createCard(this.boardId, {
       title: this.addForm.value.title!,
       status: column.status,
-    }).subscribe(card => {
-      column.cards.push(card);
+    }).subscribe(() => {
+      // WS event is the single source of truth to avoid a race condition
+      // where the STOMP message arrives before the HTTP response
       this.activeAddColumn = null;
       this.addForm.reset();
     });
   }
 
   deleteCard(column: KanbanColumn, card: CardResponse) {
-    this.cardService.deleteCard(this.boardId, card.id).subscribe(() => {
-      column.cards = column.cards.filter(c => c.id !== card.id);
-    });
+    this.cardService.deleteCard(this.boardId, card.id).subscribe();
   }
 
   goBack() {
