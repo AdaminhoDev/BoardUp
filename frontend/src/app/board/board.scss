@@ -1,15 +1,44 @@
+// ─── Board page layout ────────────────────────────────────────────────────────
+
+.board-header {
+  padding: 20px 28px 10px;
+  flex-shrink: 0;
+}
+
+.back-btn {
+  color: var(--text-muted) !important;
+  min-width: 0 !important;
+  margin-left: -6px;
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+
+  &:hover { color: var(--text) !important; }
+}
+
+.board-title {
+  margin: 6px 0 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.2;
+}
+
 .board-container {
   display: flex;
   gap: 16px;
-  padding: 24px;
+  padding: 8px 28px 24px;
   overflow-x: auto;
-  height: calc(100vh - 64px);
+  height: calc(100vh - 64px - 94px);
   align-items: flex-start;
 }
 
+// ─── Column ───────────────────────────────────────────────────────────────────
+
 .column {
-  background: #f0f2f5;
-  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   padding: 12px;
   width: 300px;
   min-width: 300px;
@@ -21,60 +50,85 @@
 .column-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   padding: 4px 4px 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
 
   h3 {
     margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
+    flex: 1;
+    font-size: 0.8rem;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: rgba(0, 0, 0, 0.6);
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
   }
 
   .count {
-    background: rgba(0, 0, 0, 0.1);
-    border-radius: 12px;
-    padding: 2px 8px;
-    font-size: 0.8rem;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 20px;
+    padding: 1px 8px;
+    font-size: 0.75rem;
     font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .col-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
   }
 }
+
+.header-TODO        .col-dot { background: var(--col-todo); }
+.header-IN_PROGRESS .col-dot { background: var(--col-progress); }
+.header-DONE        .col-dot { background: var(--col-done); }
+
+.header-TODO        h3 { color: var(--col-todo); }
+.header-IN_PROGRESS h3 { color: var(--col-progress); }
+.header-DONE        h3 { color: var(--col-done); }
+
+// ─── Cards list ───────────────────────────────────────────────────────────────
 
 .cards-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 60px; // zone de dépôt visible même si vide
+  min-height: 60px;
 }
 
-// Style du "fantôme" CDK pendant le drag
-.cdk-drag-placeholder {
-  opacity: 0;
-}
+.cdk-drag-placeholder { opacity: 0; }
 
-// Carte en cours de drag
 .cdk-drag-animating {
   transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }
 
+// ─── Card ─────────────────────────────────────────────────────────────────────
+
 .card {
-  background: white;
+  background: var(--surface-high);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   cursor: grab;
+  transition: box-shadow 0.15s, border-color 0.15s;
 
-  &:active {
-    cursor: grabbing;
+  &:hover {
+    border-color: rgba(124, 110, 247, 0.3);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
   }
 
+  &:active { cursor: grabbing; }
+
   &.cdk-drag-preview {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    background: var(--surface-high);
+    border-color: var(--accent);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--accent);
   }
 }
 
@@ -86,64 +140,75 @@
 }
 
 .card-title {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 500;
+  color: var(--text);
+  line-height: 1.4;
 }
 
 .card-desc {
   font-size: 0.8rem;
-  color: rgba(0, 0, 0, 0.5);
+  color: var(--text-muted);
 }
 
 .delete-btn {
-  width: 28px;
-  height: 28px;
+  width: 28px !important;
+  height: 28px !important;
   line-height: 28px;
   opacity: 0;
   transition: opacity 0.15s;
+  flex-shrink: 0;
 
   mat-icon {
     font-size: 16px;
     width: 16px;
     height: 16px;
+    color: var(--text-muted);
   }
 }
 
-.card:hover .delete-btn {
-  opacity: 1;
-}
+.card:hover .delete-btn { opacity: 1; }
+
+// ─── Add card button & form ───────────────────────────────────────────────────
 
 .add-card-btn {
   width: 100%;
-  justify-content: flex-start;
-  color: rgba(0, 0, 0, 0.5);
+  justify-content: flex-start !important;
+  color: var(--text-muted) !important;
+  font-size: 0.85rem !important;
 
   &:hover {
-    color: rgba(0, 0, 0, 0.8);
-    background: rgba(0, 0, 0, 0.05);
+    color: var(--text) !important;
+    background: rgba(255, 255, 255, 0.04) !important;
   }
 }
 
 .add-form {
-  background: white;
+  background: var(--surface-high);
+  border: 1px solid var(--accent);
   border-radius: 8px;
-  padding: 8px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .add-input {
   width: 100%;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  padding: 8px;
-  font-size: 0.9rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 0.875rem;
+  color: var(--text);
   outline: none;
+  box-sizing: border-box;
+
+  &::placeholder { color: var(--text-muted); }
 
   &:focus {
-    border-color: #3f51b5;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124, 110, 247, 0.15);
   }
 }
 
@@ -151,4 +216,10 @@
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
+
+.card-skeleton {
+  height: 56px;
 }

@@ -22,7 +22,7 @@ export class ProjectCard {
   }
 
   onDelete(event: MouseEvent) {
-    event.stopPropagation(); // évite de déclencher openProject() en même temps
+    event.stopPropagation();
     this.deleted.emit(this.project.id);
   }
 }

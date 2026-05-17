@@ -2,21 +2,41 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  transition: box-shadow 0.2s ease, transform 0.1s ease;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-left: 3px solid var(--accent) !important;
+  border-radius: 10px !important;
   cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(124, 110, 247, 0.2) !important;
+    border-left-color: #9d8fff !important;
   }
 
-  mat-card-content {
-    flex: 1;
+  &:active {
+    transform: scale(0.97);
+    transition-duration: 0.08s;
   }
+
+  mat-card-title {
+    font-size: 1rem !important;
+    font-weight: 600 !important;
+    color: var(--text) !important;
+  }
+
+  mat-card-subtitle {
+    color: var(--text-muted) !important;
+    font-size: 0.8rem !important;
+  }
+
+  mat-card-content { flex: 1; }
 
   .description {
-    color: rgba(0, 0, 0, 0.6);
-    font-size: 0.9rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
     margin: 0;
+    line-height: 1.5;
   }
 }

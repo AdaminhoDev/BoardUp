@@ -1,6 +1,6 @@
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnDestroy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,6 +18,7 @@ import { BoardEvent, BoardResponse, CardResponse, CardStatus, KanbanColumn } fro
 @Component({
   selector: 'app-board',
   imports: [
+    RouterLink,
     ReactiveFormsModule,
     MatButtonModule,
     MatIconModule,
@@ -30,7 +31,7 @@ import { BoardEvent, BoardResponse, CardResponse, CardStatus, KanbanColumn } fro
   templateUrl: './board.html',
   styleUrl: './board.scss',
 })
-export class Board implements OnInit {
+export class Board implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private cardService = inject(CardService);
@@ -38,12 +39,15 @@ export class Board implements OnInit {
   private wsService = inject(WebSocketService);
   private authService = inject(AuthService);
   private snackBar = inject(MatSnackBar);
+
+  readonly currentUser = this.authService.currentUser;
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
 
   projectId!: number;
   boardId!: number;
   board: BoardResponse | null = null;
+  isLoading = true;
 
   columns: KanbanColumn[] = [
     { status: 'TODO',        label: 'À faire',  cards: [] },
@@ -69,13 +73,21 @@ export class Board implements OnInit {
     this.projectService.getBoard(this.boardId).subscribe(b => (this.board = b));
   }
 
+  ngOnDestroy() {
+    this.wsService.disconnect();
+  }
+
   private loadCards() {
-    this.cardService.getCards(this.boardId).subscribe(cards => {
-      this.columns.forEach(col => {
-        col.cards = cards
-          .filter(c => c.status === col.status)
-          .sort((a, b) => a.position - b.position);
-      });
+    this.cardService.getCards(this.boardId).subscribe({
+      next: cards => {
+        this.columns.forEach(col => {
+          col.cards = cards
+            .filter(c => c.status === col.status)
+            .sort((a, b) => a.position - b.position);
+        });
+        this.isLoading = false;
+      },
+      error: () => { this.isLoading = false; },
     });
   }
 
@@ -189,6 +201,10 @@ export class Board implements OnInit {
 
   deleteCard(column: KanbanColumn, card: CardResponse) {
     this.cardService.deleteCard(this.boardId, card.id).subscribe();
+  }
+
+  logout() {
+    this.authService.logout();
   }
 
   goBack() {

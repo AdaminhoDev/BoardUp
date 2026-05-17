@@ -1,8 +1,11 @@
 <mat-toolbar color="primary">
-  <span>Kanban App</span>
+  <a class="brand" routerLink="/dashboard">BoardUp</a>
   <span class="spacer"></span>
-  <span class="username">{{ currentUser()?.username }}</span>
-  <button mat-icon-button (click)="logout()" aria-label="Déconnexion">
+  <div class="user-chip">
+    <span class="user-avatar">{{ currentUser()?.username?.charAt(0)?.toUpperCase() }}</span>
+    <span class="toolbar-username">{{ currentUser()?.username }}</span>
+  </div>
+  <button mat-icon-button class="logout-btn" (click)="logout()" aria-label="Déconnexion">
     <mat-icon>logout</mat-icon>
   </button>
 </mat-toolbar>

@@ -1,18 +1,29 @@
 <mat-toolbar color="primary">
-  <button mat-icon-button (click)="goBack()">
-    <mat-icon>arrow_back</mat-icon>
+  <a class="brand" routerLink="/dashboard">BoardUp</a>
+  <span class="spacer"></span>
+  <div class="user-chip">
+    <span class="user-avatar">{{ currentUser()?.username?.charAt(0)?.toUpperCase() }}</span>
+    <span class="toolbar-username">{{ currentUser()?.username }}</span>
+  </div>
+  <button mat-icon-button class="logout-btn" (click)="logout()" aria-label="Déconnexion">
+    <mat-icon>logout</mat-icon>
   </button>
-  <span>{{ project?.name ?? 'Projet' }}</span>
 </mat-toolbar>
 
 <div class="container">
 
-  <div class="header">
-    <h2>Boards</h2>
-    <button mat-raised-button color="primary" (click)="showCreateForm = !showCreateForm">
-      <mat-icon>{{ showCreateForm ? 'close' : 'add' }}</mat-icon>
-      {{ showCreateForm ? 'Annuler' : 'Nouveau board' }}
+  <div class="page-header">
+    <button mat-button class="back-btn" (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon>
+      Retour
     </button>
+    <div class="section-header">
+      <h1 class="page-title-h1">{{ project?.name ?? '' }}</h1>
+      <button mat-raised-button color="primary" (click)="showCreateForm = !showCreateForm">
+        <mat-icon>{{ showCreateForm ? 'close' : 'add' }}</mat-icon>
+        {{ showCreateForm ? 'Annuler' : 'Nouveau board' }}
+      </button>
+    </div>
   </div>
 
   @if (showCreateForm) {
@@ -27,24 +38,27 @@
     </form>
   }
 
-  @if (boards$ | async; as boards) {
-    @if (boards.length === 0) {
-      <div class="empty">
-        <mat-icon>dashboard</mat-icon>
-        <p>Aucun board. Crée ton premier tableau Kanban !</p>
-      </div>
-    } @else {
-      <div class="boards-grid">
-        @for (board of boards; track board.id) {
-          <mat-card class="board-card" (click)="openBoard(board)">
-            <mat-card-content>
-              <mat-icon>view_kanban</mat-icon>
-              <span>{{ board.name }}</span>
-            </mat-card-content>
-          </mat-card>
-        }
-      </div>
-    }
+  @if (isLoading) {
+    <div class="boards-grid">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton board-skeleton"></div>
+      }
+    </div>
+  } @else if (boards.length === 0) {
+    <div class="empty fade-in">
+      <mat-icon>dashboard</mat-icon>
+      <p>Aucun board. Crée ton premier tableau !</p>
+    </div>
+  } @else {
+    <div class="boards-grid fade-in">
+      @for (board of boards; track board.id) {
+        <div class="board-card" (click)="openBoard(board)">
+          <mat-icon class="board-icon">view_kanban</mat-icon>
+          <span class="board-name">{{ board.name }}</span>
+          <mat-icon class="board-arrow">arrow_forward</mat-icon>
+        </div>
+      }
+    </div>
   }
 
 </div>
