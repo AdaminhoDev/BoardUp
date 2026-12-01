@@ -2,7 +2,7 @@
 
 > 🇫🇷 [Version française](README.fr.md)
 
-Full-stack collaborative Kanban board with real-time updates via WebSocket.
+Full-stack Kanban board with real-time updates via WebSocket.
 
 ## Tech Stack
 
