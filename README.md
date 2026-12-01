@@ -135,6 +135,14 @@ Toutes les routes sauf `/api/auth/**` requièrent le header `Authorization: Bear
 
 Point de connexion SockJS : `http://localhost:8080/ws`
 
+Le token JWT doit être transmis dans les headers STOMP au moment de la connexion :
+
+```
+Authorization: Bearer <token>
+```
+
+La connexion est refusée si le token est absent ou invalide. L'abonnement à `/topic/boards/:boardId` est refusé si l'utilisateur n'est pas propriétaire du board.
+
 Abonnement temps réel : `/topic/boards/:boardId`
 
 ```json
