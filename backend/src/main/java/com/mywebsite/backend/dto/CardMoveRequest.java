@@ -12,4 +12,6 @@ public class CardMoveRequest {
     private CardStatus status;
 
     private int position;
+
+    private String tabId;
 }

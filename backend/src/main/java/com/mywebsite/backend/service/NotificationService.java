@@ -22,12 +22,13 @@ public class NotificationService {
                 .build());
     }
 
-    public void cardMoved(Long boardId, CardResponse card, String performedBy) {
+    public void cardMoved(Long boardId, CardResponse card, String performedBy, String tabId) {
         send(boardId, BoardEvent.builder()
                 .type(BoardEventType.CARD_MOVED)
                 .boardId(boardId)
                 .card(card)
                 .performedBy(performedBy)
+                .tabId(tabId)
                 .build());
     }
 

@@ -44,6 +44,7 @@ export interface CardResponse {
 export interface CardMoveRequest {
   status: CardStatus;
   position: number;
+  tabId?: string;
 }
 
 export interface KanbanColumn {
@@ -59,7 +60,8 @@ export type BoardEventType = 'CARD_CREATED' | 'CARD_MOVED' | 'CARD_DELETED';
 export interface BoardEvent {
   type: BoardEventType;
   boardId: number;
-  card?: CardResponse;  // CARD_CREATED / CARD_MOVED
-  cardId?: number;      // CARD_DELETED only
-  performedBy: string;  // display name used to attribute the event on the client
+  card?: CardResponse;
+  cardId?: number;
+  performedBy: string;
+  tabId?: string;
 }

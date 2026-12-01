@@ -97,7 +97,7 @@ public class CardService {
         card.setPosition(request.getPosition());
 
         CardResponse response = toResponse(cardRepository.save(card));
-        notificationService.cardMoved(boardId, response, user.getDisplayName());
+        notificationService.cardMoved(boardId, response, user.getDisplayName(), request.getTabId());
         return response;
     }
 
