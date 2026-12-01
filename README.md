@@ -1,55 +1,53 @@
 # BoardUp
 
-> 🇫🇷 [Version française](README.fr.md)
+Application Kanban collaborative full-stack avec temps réel via WebSocket.
 
-Full-stack Kanban board with real-time updates via WebSocket.
+## Stack technique
 
-## Tech Stack
-
-| Layer | Technology |
-|-------|------------|
+| Couche | Technologie |
+|--------|-------------|
 | Frontend | Angular 21, Angular Material, CDK Drag & Drop |
 | Backend | Spring Boot 3, Spring Security, Spring Data JPA |
-| Database | H2 (in-memory, development) |
-| Real-time | WebSocket STOMP + SockJS |
+| Base de données | H2 (in-memory, développement) |
+| Temps réel | WebSocket STOMP + SockJS |
 | Auth | JWT (stateless) |
-| Containerization | Docker, Docker Compose |
+| Conteneurisation | Docker, Docker Compose |
 
-## Features
+## Fonctionnalités
 
-- **Authentication** — sign up / sign in, JWT stored in session, Angular guards
-- **Projects** — create and list projects with full-text search (JPA Specifications)
-- **Boards** — multiple boards per project
-- **Kanban** — TODO / IN PROGRESS / DONE columns, draggable cards via CDK Drag & Drop
-- **Real-time** — CARD_CREATED / CARD_MOVED / CARD_DELETED events broadcast via STOMP to all clients connected to the same board
-- **Filters** — RxJS debounce, query params synced in the URL
+- **Authentification** — inscription / connexion, JWT stocké en session, guards Angular
+- **Projets** — création, liste avec recherche full-text (JPA Specifications)
+- **Boards** — plusieurs tableaux par projet
+- **Kanban** — colonnes TODO / EN COURS / TERMINÉ, cartes déplaçables par drag & drop (CDK)
+- **Temps réel** — événements CARD_CREATED / CARD_MOVED / CARD_DELETED propagés via STOMP à tous les clients connectés au même board
+- **Filtres** — debounce RxJS, query params synchronisés dans l'URL
 
 ## Architecture
 
 ```
 MyWebsite1/
-├── frontend/          # Angular 21 application
+├── frontend/          # Application Angular 21
 │   ├── src/app/
 │   │   ├── auth/          login, register
-│   │   ├── dashboard/     project list
-│   │   ├── project-detail/ board list
-│   │   ├── board/         Kanban view (columns + cards)
-│   │   └── core/          services, models, interceptor, guards
+│   │   ├── dashboard/     liste des projets
+│   │   ├── project-detail/ liste des boards
+│   │   ├── board/         vue Kanban (colonnes + cartes)
+│   │   └── core/          services, modèles, intercepteur, guards
 │   ├── Dockerfile
 │   └── nginx.conf
-├── backend/           # Spring Boot API
+├── backend/           # API Spring Boot
 │   ├── controller/    REST endpoints (/api/auth, /api/projects, /api/boards, /api/boards/:id/cards)
-│   ├── service/       business logic
-│   ├── repository/    JPA + Specification for search
+│   ├── service/       logique métier
+│   ├── repository/    JPA + Specification pour la recherche
 │   ├── security/      JWT filter, SecurityConfig, CORS
 │   ├── config/        WebSocket STOMP
 │   └── Dockerfile
 └── docker-compose.yml
 ```
 
-## Running locally (development)
+## Lancement en local (développement)
 
-### Prerequisites
+### Prérequis
 
 - Java 17+
 - Maven 3.9+
@@ -61,12 +59,12 @@ MyWebsite1/
 ```bash
 cd backend
 
-# Create application-local.properties (git-ignored) with your JWT secret
-echo "jwt.secret=your_local_secret" > src/main/resources/application-local.properties
+# Créer application-local.properties (git-ignoré) avec votre secret JWT
+echo "jwt.secret=votre_secret_local" > src/main/resources/application-local.properties
 
 mvn spring-boot:run
-# API available at http://localhost:8080
-# H2 Console: http://localhost:8080/h2-console
+# API disponible sur http://localhost:8080
+# Console H2 : http://localhost:8080/h2-console
 ```
 
 ### Frontend
@@ -75,20 +73,20 @@ mvn spring-boot:run
 cd frontend
 npm install
 npm start
-# App available at http://localhost:4200
+# App disponible sur http://localhost:4200
 ```
 
-## Running with Docker
+## Lancement avec Docker
 
-### Prerequisites
+### Prérequis
 
 - Docker Desktop
 
-### Start
+### Démarrage
 
 ```bash
-# From the project root
-JWT_SECRET=your_256bit_secret docker compose up --build
+# À la racine du projet
+JWT_SECRET=votre_secret_256bits docker compose up --build
 ```
 
 | Service | URL |
@@ -96,22 +94,22 @@ JWT_SECRET=your_256bit_secret docker compose up --build
 | Frontend | http://localhost:4200 |
 | Backend API | http://localhost:8080 |
 
-### Environment variables
+### Variables d'environnement
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `JWT_SECRET` | — | **Required.** JWT signing key (min. 256 bits) |
-| `JWT_EXPIRATION` | `86400000` | Token validity duration in ms (24h) |
+| Variable | Défaut | Description |
+|----------|--------|-------------|
+| `JWT_SECRET` | — | **Obligatoire.** Clé de signature JWT (min. 256 bits) |
+| `JWT_EXPIRATION` | `86400000` | Durée de validité du token en ms (24h) |
 
-You can create a `.env` file at the project root:
+Vous pouvez créer un fichier `.env` à la racine :
 
 ```env
-JWT_SECRET=a_very_long_and_secure_secret
+JWT_SECRET=un_secret_tres_long_et_securise
 ```
 
-> **Note**: The database is H2 in-memory. All data is lost when the container stops. For persistence, replace the datasource with PostgreSQL in `application.properties`.
+> **Note** : La base de données est H2 in-memory. Toutes les données sont perdues à l'arrêt du conteneur. Pour de la persistance, remplacer la datasource par PostgreSQL dans `application.properties`.
 
-## REST API
+## API REST
 
 ```
 POST   /api/auth/register
@@ -131,13 +129,21 @@ PATCH  /api/boards/:id/cards/:cardId/move
 DELETE /api/boards/:id/cards/:cardId
 ```
 
-All routes except `/api/auth/**` require the `Authorization: Bearer <token>` header.
+Toutes les routes sauf `/api/auth/**` requièrent le header `Authorization: Bearer <token>`.
 
 ## WebSocket
 
-SockJS connection endpoint: `http://localhost:8080/ws`
+Point de connexion SockJS : `http://localhost:8080/ws`
 
-Real-time subscription: `/topic/boards/:boardId`
+Le token JWT doit être transmis dans les headers STOMP au moment de la connexion :
+
+```
+Authorization: Bearer <token>
+```
+
+La connexion est refusée si le token est absent ou invalide. L'abonnement à `/topic/boards/:boardId` est refusé si l'utilisateur n'est pas propriétaire du board.
+
+Abonnement temps réel : `/topic/boards/:boardId`
 
 ```json
 {

@@ -44,6 +44,8 @@ export class Board implements OnInit, OnDestroy {
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
 
+  private readonly tabId = crypto.randomUUID();
+
   projectId!: number;
   boardId!: number;
   board: BoardResponse | null = null;
@@ -98,9 +100,7 @@ export class Board implements OnInit, OnDestroy {
       this.wsService.watchBoard(this.boardId).pipe(
         takeUntilDestroyed(this.destroyRef)
       ).subscribe(event => {
-        const currentUser = this.authService.currentUser()?.username;
-        // Drag-drop already applied an optimistic update; re-applying the WS event would reorder incorrectly
-        const isOwnDrag = event.type === 'CARD_MOVED' && event.performedBy === currentUser;
+        const isOwnDrag = event.type === 'CARD_MOVED' && event.tabId === this.tabId;
 
         if (!isOwnDrag) {
           this.applyCardEvent(event);
@@ -178,6 +178,7 @@ export class Board implements OnInit, OnDestroy {
     this.cardService.moveCard(this.boardId, movedCard.id, {
       status: targetColumn.status,
       position: event.currentIndex,
+      tabId: this.tabId,
     }).subscribe();
   }
 
