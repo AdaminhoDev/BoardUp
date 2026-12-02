@@ -76,6 +76,10 @@ npm start
 # App disponible sur http://localhost:4200
 ```
 
+## Tests
+
+Tests d'accès (API REST et WebSocket) : `mvn test` dans `backend/`.
+
 ## Lancement avec Docker
 
 ### Prérequis
