@@ -20,7 +20,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.stream.IntStream;
+
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -166,6 +170,52 @@ class CardControllerTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void moveCard_betweenColumnsReordersBothColumns() throws Exception {
+        Card a = savedCard("A", CardStatus.TODO, 0);
+        savedCard("B", CardStatus.TODO, 1);
+        savedCard("C", CardStatus.TODO, 2);
+        savedCard("X", CardStatus.DONE, 0);
+        savedCard("Y", CardStatus.DONE, 1);
+
+        move(a, "DONE", 1);
+
+        expectColumn("TODO", "B", "C");
+        expectColumn("DONE", "X", "A", "Y");
+    }
+
+    @Test
+    void moveCard_downInSameColumnReordersColumn() throws Exception {
+        Card a = savedCard("A", CardStatus.TODO, 0);
+        savedCard("B", CardStatus.TODO, 1);
+        savedCard("C", CardStatus.TODO, 2);
+
+        move(a, "TODO", 1);
+
+        expectColumn("TODO", "B", "A", "C");
+    }
+
+    @Test
+    void moveCard_upInSameColumnReordersColumn() throws Exception {
+        savedCard("A", CardStatus.TODO, 0);
+        savedCard("B", CardStatus.TODO, 1);
+        Card c = savedCard("C", CardStatus.TODO, 2);
+
+        move(c, "TODO", 0);
+
+        expectColumn("TODO", "C", "A", "B");
+    }
+
+    @Test
+    void moveCard_positionPastTheEndGoesLast() throws Exception {
+        Card a = savedCard("A", CardStatus.TODO, 0);
+        savedCard("X", CardStatus.DONE, 0);
+
+        move(a, "DONE", 99);
+
+        expectColumn("DONE", "X", "A");
+    }
+
     // --- DELETE ---
 
     @Test
@@ -190,12 +240,56 @@ class CardControllerTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void deleteCard_renumbersColumnSoNewCardGoesLast() throws Exception {
+        Card a = savedCard("A", CardStatus.TODO, 0);
+        savedCard("B", CardStatus.TODO, 1);
+        savedCard("C", CardStatus.TODO, 2);
+
+        mockMvc.perform(delete("/api/boards/" + boardId + "/cards/" + a.getId())
+                .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/boards/" + boardId + "/cards")
+                .header("Authorization", "Bearer " + ownerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"title": "D"}
+                        """))
+                .andExpect(status().isCreated());
+
+        expectColumn("TODO", "B", "C", "D");
+    }
+
+    private void move(Card card, String status, int position) throws Exception {
+        mockMvc.perform(patch("/api/boards/" + boardId + "/cards/" + card.getId() + "/move")
+                .header("Authorization", "Bearer " + ownerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"status": "%s", "position": %d}
+                        """.formatted(status, position)))
+                .andExpect(status().isOk());
+    }
+
+    private void expectColumn(String status, String... titles) throws Exception {
+        Integer[] positions = IntStream.range(0, titles.length).boxed().toArray(Integer[]::new);
+        String column = "$[?(@.status == '" + status + "')]";
+
+        mockMvc.perform(get("/api/boards/" + boardId + "/cards")
+                .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(jsonPath(column + ".title", contains(titles)))
+                .andExpect(jsonPath(column + ".position", contains(positions)));
+    }
+
     private Card savedCard() {
+        return savedCard("Test card", CardStatus.TODO, 0);
+    }
+
+    private Card savedCard(String title, CardStatus status, int position) {
         Board board = boardRepository.findById(boardId).orElseThrow();
         return cardRepository.save(Card.builder()
-                .title("Test card")
-                .status(CardStatus.TODO)
-                .position(0)
+                .title(title)
+                .status(status)
+                .position(position)
                 .board(board)
                 .build());
     }

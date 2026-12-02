@@ -5,6 +5,7 @@ import com.mywebsite.backend.dto.CardRequest;
 import com.mywebsite.backend.dto.CardResponse;
 import com.mywebsite.backend.model.Board;
 import com.mywebsite.backend.model.Card;
+import com.mywebsite.backend.model.CardStatus;
 import com.mywebsite.backend.model.User;
 import com.mywebsite.backend.repository.BoardRepository;
 import com.mywebsite.backend.repository.CardRepository;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -93,12 +95,41 @@ public class CardService {
         Card card = cardRepository.findByIdAndBoardProjectOwner(cardId, user)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found"));
 
-        card.setStatus(request.getStatus());
-        card.setPosition(request.getPosition());
+        CardStatus origin = card.getStatus();
+        CardStatus target = request.getStatus();
 
-        CardResponse response = toResponse(cardRepository.save(card));
+        List<Card> otherCards = otherCardsOnBoard(card);
+        List<Card> targetCards = cardsInColumn(otherCards, target);
+        int position = Math.max(0, Math.min(request.getPosition(), targetCards.size()));
+        targetCards.add(position, card);
+        card.setStatus(target);
+
+        renumber(targetCards);
+        if (origin != target) {
+            renumber(cardsInColumn(otherCards, origin));
+        }
+
+        CardResponse response = toResponse(card);
         notificationService.cardMoved(boardId, response, user.getDisplayName(), request.getTabId());
         return response;
+    }
+
+    private List<Card> otherCardsOnBoard(Card card) {
+        return cardRepository.findByBoardOrderByPosition(card.getBoard())
+                .stream()
+                .filter(c -> !c.getId().equals(card.getId()))
+                .toList();
+    }
+
+    private List<Card> cardsInColumn(List<Card> cards, CardStatus status) {
+        return new ArrayList<>(cards.stream().filter(c -> c.getStatus() == status).toList());
+    }
+
+    // Les cartes sont gérées par JPA : leurs positions sont enregistrées à la fin de la transaction
+    private void renumber(List<Card> cards) {
+        for (int i = 0; i < cards.size(); i++) {
+            cards.get(i).setPosition(i);
+        }
     }
 
     @Transactional
@@ -110,6 +141,7 @@ public class CardService {
         Card card = cardRepository.findByIdAndBoardProjectOwner(cardId, user)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found"));
 
+        renumber(cardsInColumn(otherCardsOnBoard(card), card.getStatus()));
         cardRepository.delete(card);
         notificationService.cardDeleted(boardId, cardId, user.getDisplayName());
     }
