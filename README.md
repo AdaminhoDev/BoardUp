@@ -78,7 +78,8 @@ npm start
 
 ## Tests
 
-Tests d'accès (API REST et WebSocket) : `mvn test` dans `backend/`.
+- **Backend** — contrôle d'accès (API REST des cartes et WebSocket) : `mvn test` dans `backend/`
+- **Frontend** — connexion, inscription, protection des routes et dashboard : `npm test -- --watch=false` dans `frontend/` (après `npm install`)
 
 ## Lancement avec Docker
 
