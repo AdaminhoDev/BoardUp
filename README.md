@@ -1,53 +1,55 @@
 # BoardUp
 
-Application Kanban full-stack avec temps réel via WebSocket.
+> 🇫🇷 [Version française](README.fr.md)
 
-## Stack technique
+Full-stack Kanban board with real-time updates via WebSocket.
 
-| Couche | Technologie |
-|--------|-------------|
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
 | Frontend | Angular 21, Angular Material, CDK Drag & Drop |
 | Backend | Spring Boot 3, Spring Security, Spring Data JPA |
-| Base de données | H2 (in-memory, développement) |
-| Temps réel | WebSocket STOMP + SockJS |
+| Database | H2 (in-memory, development) |
+| Real-time | WebSocket STOMP + SockJS |
 | Auth | JWT (stateless) |
-| Conteneurisation | Docker, Docker Compose |
+| Containerization | Docker, Docker Compose |
 
-## Fonctionnalités
+## Features
 
-- **Authentification** — inscription / connexion, JWT stocké en session, guards Angular
-- **Projets** — création, liste avec recherche full-text (JPA Specifications)
-- **Boards** — plusieurs tableaux par projet
-- **Kanban** — colonnes TODO / EN COURS / TERMINÉ, cartes déplaçables par drag & drop (CDK)
-- **Temps réel** — événements CARD_CREATED / CARD_MOVED / CARD_DELETED propagés via STOMP à tous les clients connectés au même board
-- **Filtres** — debounce RxJS, query params synchronisés dans l'URL
+- **Authentication** — sign up / sign in, JWT stored in session, Angular guards
+- **Projects** — create and list projects with full-text search (JPA Specifications)
+- **Boards** — multiple boards per project
+- **Kanban** — TODO / IN PROGRESS / DONE columns, draggable cards via CDK Drag & Drop
+- **Real-time** — CARD_CREATED / CARD_MOVED / CARD_DELETED events broadcast via STOMP to all clients connected to the same board
+- **Filters** — RxJS debounce, query params synced in the URL
 
 ## Architecture
 
 ```
 BoardUp/
-├── frontend/          # Application Angular 21
+├── frontend/          # Angular 21 application
 │   ├── src/app/
 │   │   ├── auth/          login, register
-│   │   ├── dashboard/     liste des projets
-│   │   ├── project-detail/ liste des boards
-│   │   ├── board/         vue Kanban (colonnes + cartes)
-│   │   └── core/          services, modèles, intercepteur, guards
+│   │   ├── dashboard/     project list
+│   │   ├── project-detail/ board list
+│   │   ├── board/         Kanban view (columns + cards)
+│   │   └── core/          services, models, interceptor, guards
 │   ├── Dockerfile
 │   └── nginx.conf
-├── backend/           # API Spring Boot
+├── backend/           # Spring Boot API
 │   ├── controller/    REST endpoints (/api/auth, /api/projects, /api/boards, /api/boards/:id/cards)
-│   ├── service/       logique métier
-│   ├── repository/    JPA + Specification pour la recherche
+│   ├── service/       business logic
+│   ├── repository/    JPA + Specification for search
 │   ├── security/      JWT filter, SecurityConfig, CORS
 │   ├── config/        WebSocket STOMP
 │   └── Dockerfile
 └── docker-compose.yml
 ```
 
-## Lancement en local (développement)
+## Running locally (development)
 
-### Prérequis
+### Prerequisites
 
 - Java 17+
 - Maven 3.9+
@@ -59,12 +61,12 @@ BoardUp/
 ```bash
 cd backend
 
-# Créer application-local.properties (git-ignoré) avec votre secret JWT
-echo "jwt.secret=votre_secret_local" > src/main/resources/application-local.properties
+# Create application-local.properties (git-ignored) with your JWT secret
+echo "jwt.secret=your_local_secret" > src/main/resources/application-local.properties
 
 mvn spring-boot:run
-# API disponible sur http://localhost:8080
-# Console H2 : http://localhost:8080/h2-console
+# API available at http://localhost:8080
+# H2 Console: http://localhost:8080/h2-console
 ```
 
 ### Frontend
@@ -73,25 +75,25 @@ mvn spring-boot:run
 cd frontend
 npm install
 npm start
-# App disponible sur http://localhost:4200
+# App available at http://localhost:4200
 ```
 
 ## Tests
 
-- **Backend** — contrôle d'accès (API REST des cartes et WebSocket) : `mvn test` dans `backend/`
-- **Frontend** — connexion, inscription, protection des routes et dashboard : `npm test -- --watch=false` dans `frontend/` (après `npm install`)
+- **Backend** — access control (cards REST API and WebSocket): `mvn test` in `backend/`
+- **Frontend** — sign in, sign up, route protection and dashboard: `npm test -- --watch=false` in `frontend/` (after `npm install`)
 
-## Lancement avec Docker
+## Running with Docker
 
-### Prérequis
+### Prerequisites
 
 - Docker Desktop
 
-### Démarrage
+### Start
 
 ```bash
-# À la racine du projet
-JWT_SECRET=votre_secret_256bits docker compose up --build
+# From the project root
+JWT_SECRET=your_256bit_secret docker compose up --build
 ```
 
 | Service | URL |
@@ -99,22 +101,22 @@ JWT_SECRET=votre_secret_256bits docker compose up --build
 | Frontend | http://localhost:4200 |
 | Backend API | http://localhost:8080 |
 
-### Variables d'environnement
+### Environment variables
 
-| Variable | Défaut | Description |
-|----------|--------|-------------|
-| `JWT_SECRET` | — | **Obligatoire.** Clé de signature JWT (min. 256 bits) |
-| `JWT_EXPIRATION` | `86400000` | Durée de validité du token en ms (24h) |
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `JWT_SECRET` | — | **Required.** JWT signing key (min. 256 bits) |
+| `JWT_EXPIRATION` | `86400000` | Token validity duration in ms (24h) |
 
-Vous pouvez créer un fichier `.env` à la racine :
+You can create a `.env` file at the project root:
 
 ```env
-JWT_SECRET=un_secret_tres_long_et_securise
+JWT_SECRET=a_very_long_and_secure_secret
 ```
 
-> **Note** : La base de données est H2 in-memory. Toutes les données sont perdues à l'arrêt du conteneur. Pour de la persistance, remplacer la datasource par PostgreSQL dans `application.properties`.
+> **Note**: The database is H2 in-memory. All data is lost when the container stops. For persistence, replace the datasource with PostgreSQL in `application.properties`.
 
-## API REST
+## REST API
 
 ```
 POST   /api/auth/register
@@ -134,21 +136,21 @@ PATCH  /api/boards/:id/cards/:cardId/move
 DELETE /api/boards/:id/cards/:cardId
 ```
 
-Toutes les routes sauf `/api/auth/**` requièrent le header `Authorization: Bearer <token>`.
+All routes except `/api/auth/**` require the `Authorization: Bearer <token>` header.
 
 ## WebSocket
 
-Point de connexion SockJS : `http://localhost:8080/ws`
+SockJS connection endpoint: `http://localhost:8080/ws`
 
-Le token JWT doit être transmis dans les headers STOMP au moment de la connexion :
+The JWT must be sent in the STOMP headers when connecting:
 
 ```
 Authorization: Bearer <token>
 ```
 
-La connexion est refusée si le token est absent ou invalide. L'abonnement à `/topic/boards/:boardId` est refusé si l'utilisateur n'est pas propriétaire du board.
+The connection is rejected if the token is missing or invalid. Subscribing to `/topic/boards/:boardId` is rejected if the user does not own the board.
 
-Abonnement temps réel : `/topic/boards/:boardId`
+Real-time subscription: `/topic/boards/:boardId`
 
 ```json
 {
