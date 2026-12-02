@@ -1,5 +1,6 @@
 package com.mywebsite.backend.security;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,6 +37,8 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
+                // Without this, the internal forward to /error is denied and every error becomes a 403
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 // SockJS HTTP handshake must bypass JWT auth; token is verified at the STOMP level
                 .requestMatchers("/api/auth/**", "/h2-console/**", "/ws/**").permitAll()
                 .anyRequest().authenticated()
