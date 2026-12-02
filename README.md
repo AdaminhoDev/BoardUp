@@ -1,6 +1,6 @@
 # BoardUp
 
-Application Kanban collaborative full-stack avec temps réel via WebSocket.
+Application Kanban full-stack avec temps réel via WebSocket.
 
 ## Stack technique
 
@@ -25,7 +25,7 @@ Application Kanban collaborative full-stack avec temps réel via WebSocket.
 ## Architecture
 
 ```
-MyWebsite1/
+BoardUp/
 ├── frontend/          # Application Angular 21
 │   ├── src/app/
 │   │   ├── auth/          login, register
